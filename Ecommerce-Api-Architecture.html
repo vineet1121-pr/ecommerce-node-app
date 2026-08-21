@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Commerce Backend Architecture</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--text-dim:#94a3b8;--border:#334155;--accent:#38bdf8;--green:#22c55e;--blue:#3b82f6;--yellow:#eab308;--red:#ef4444;--purple:#a855f7;--pink:#f472b6;--cyan:#06b6d4;--orange:#f97316}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;margin:0}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.container{max-width:1200px;margin:0 auto;padding:0 20px}
+.hero{text-align:center;padding:80px 20px 60px;background:linear-gradient(180deg,#0f172a 0%,#1a1a2e 50%,#0f172a 100%);border-bottom:1px solid var(--border)}
+.hero h1{font-size:2.8rem;font-weight:800;margin-bottom:12px;background:linear-gradient(135deg,#38bdf8,#818cf8,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.15rem;color:var(--text-dim);max-width:700px;margin:0 auto 30px}
+.badges{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.badge{display:inline-block;padding:6px 16px;border-radius:20px;font-size:.85rem;font-weight:600;border:1px solid var(--border);background:var(--card);color:var(--text)}
+.badge.node{border-color:#22c55e;color:#22c55e}
+.badge.express{border-color:#3b82f6;color:#3b82f6}
+.badge.pg{border-color:#38bdf8;color:#38bdf8}
+.badge.mongo{border-color:#22c55e;color:#22c55e}
+.badge.jwt{border-color:#eab308;color:#eab308}
+section{padding:60px 0;border-bottom:1px solid var(--border)}
+section:last-child{border-bottom:none}
+h2{font-size:1.8rem;margin-bottom:30px;padding-bottom:12px;border-bottom:2px solid var(--accent);display:inline-block}
+h3{font-size:1.2rem;margin-bottom:12px;color:var(--accent)}
+.toc{columns:2;column-gap:40px;list-style:none}
+.toc li{padding:6px 0;border-bottom:1px solid var(--border)}
+.toc a{color:var(--text-dim);font-size:.95rem;transition:color .2s}
+.toc a:hover{color:var(--accent);text-decoration:none}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center;transition:transform .2s,border-color .2s}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.stat-card .num{font-size:2rem;font-weight:800;color:var(--accent);display:block}
+.stat-card .label{font-size:.85rem;color:var(--text-dim);margin-top:4px}
+.arch-svg{width:100%;max-width:1100px;margin:0 auto;display:block}
+.service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.service-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;transition:border-color .2s}
+.service-card:hover{border-color:var(--accent)}
+.service-card .svc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.service-card .svc-name{font-size:1.1rem;font-weight:700;color:var(--accent)}
+.service-card .svc-port{font-size:.8rem;padding:3px 10px;border-radius:12px;background:var(--bg);color:var(--text-dim);font-family:monospace}
+.service-card ul{list-style:none;padding:0}
+.service-card ul li{padding:3px 0;font-size:.9rem;color:var(--text-dim)}
+.service-card ul li::before{content:'\25B8 ';color:var(--accent)}
+.db-table,.env-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.9rem}
+.db-table th,.env-table th{background:var(--bg);color:var(--accent);padding:12px 16px;text-align:left;border:1px solid var(--border);font-weight:600;white-space:nowrap}
+.db-table td,.env-table td{padding:10px 16px;border:1px solid var(--border)}
+.db-table tr:nth-child(even),.env-table tr:nth-child(even){background:rgba(30,41,59,.5)}
+.tech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.tech-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center;font-weight:600;font-size:.9rem;transition:border-color .2s,transform .2s}
+.tech-item:hover{border-color:var(--accent);transform:translateY(-1px)}
+.tree{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.85rem;line-height:1.8;overflow-x:auto;white-space:pre;color:var(--text-dim)}
+.collapsible{margin-bottom:12px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.collapsible-header{background:var(--card);padding:14px 20px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background .2s;user-select:none}
+.collapsible-header:hover{background:#253348}
+.collapsible-header h3{margin:0;font-size:1rem;color:var(--text)}
+.collapsible-header .count{font-size:.8rem;color:var(--text-dim);margin-left:8px}
+.collapsible-header .arrow{font-size:1.2rem;color:var(--text-dim);transition:transform .3s}
+.collapsible-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.collapsible-body.open{max-height:50000px}
+.api-row{display:grid;grid-template-columns:80px 1fr 200px 90px;gap:12px;padding:10px 20px;align-items:center;border-bottom:1px solid var(--border);font-size:.85rem}
+.api-row:last-child{border-bottom:none}
+.method{display:inline-block;padding:2px 10px;border-radius:4px;font-size:.75rem;font-weight:700;text-transform:uppercase;color:#fff;min-width:60px;text-align:center;font-family:monospace}
+.method.get{background:var(--green)}
+.method.post{background:var(--blue)}
+.method.put{background:var(--yellow);color:#000}
+.method.delete{background:var(--red)}
+.api-path{font-family:monospace;color:var(--text);word-break:break-all}
+.api-path .param{color:var(--pink)}
+.api-desc{color:var(--text-dim);font-size:.85rem}
+.auth-badge{display:inline-block;padding:2px 10px;border-radius:4px;font-size:.7rem;font-weight:600;text-transform:uppercase}
+.auth-badge.public{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.auth-badge.user{background:rgba(59,130,246,.15);color:var(--blue);border:1px solid rgba(59,130,246,.3)}
+.auth-badge.admin{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.auth-badge.internal{background:rgba(168,85,247,.15);color:var(--purple);border:1px solid rgba(168,85,247,.3)}
+.flow-container{display:flex;flex-wrap:wrap;gap:0;align-items:center;justify-content:center;padding:20px 0}
+.flow-step{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.flow-arrow{color:var(--accent);font-size:1.2rem;padding:0 4px}
+.response-block{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;font-family:monospace;font-size:.82rem;overflow-x:auto;white-space:pre;line-height:1.7}
+.response-block .key{color:var(--pink)}
+.response-block .str{color:var(--green)}
+.response-block .num{color:var(--yellow)}
+.response-block .bool{color:var(--cyan)}
+.security-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.security-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;display:flex;align-items:center;gap:12px}
+.security-icon{font-size:1.4rem;min-width:32px;text-align:center}
+.security-item span{font-size:.9rem}
+.response-title{font-size:1rem;font-weight:600;color:var(--accent);margin-bottom:10px}
+@media(max-width:768px){
+.hero h1{font-size:1.8rem}
+.toc{columns:1}
+.api-row{grid-template-columns:70px 1fr;gap:6px}
+.api-row .api-desc,.api-row .auth-badge{grid-column:span 2}
+.service-grid{grid-template-columns:1fr}
+.stats-grid{grid-template-columns:repeat(2,1fr)}
+.flow-container{flex-direction:column;align-items:stretch}
+.flow-arrow{transform:rotate(90deg);text-align:center}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="container">
+    <h1>E-Commerce Backend Architecture</h1>
+    <p>A production-grade microservices architecture for a full-featured e-commerce platform, built with Node.js, Express 5, and a polyglot persistence strategy.</p>
+    <div class="badges">
+      <span class="badge node">Node.js</span>
+      <span class="badge express">Express 5</span>
+      <span class="badge pg">PostgreSQL</span>
+      <span class="badge mongo">MongoDB</span>
+      <span class="badge jwt">JWT Auth</span>
+    </div>
+  </div>
+</div>
+
+<section id="toc">
+  <div class="container">
+    <h2>Table of Contents</h2>
+    <ul class="toc">
+      <li><a href="#overview">1. Project Overview</a></li>
+      <li><a href="#architecture">2. System Architecture</a></li>
+      <li><a href="#services">3. Service Details</a></li>
+      <li><a href="#database">4. Database Design</a></li>
+      <li><a href="#tech-stack">5. Technology Stack</a></li>
+      <li><a href="#structure">6. Project Structure</a></li>
+      <li><a href="#env">7. Environment Variables</a></li>
+      <li><a href="#api-endpoints">8-17. API Endpoints</a></li>
+      <li><a href="#flow">18. E-Commerce Flow</a></li>
+      <li><a href="#error-handling">19. Error Handling</a></li>
+      <li><a href="#security">20. Security</a></li>
+    </ul>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="container">
+    <h2>1. Project Overview</h2>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="num">8</span><span class="label">Microservices</span></div>
+      <div class="stat-card"><span class="num">5</span><span class="label">PostgreSQL DBs</span></div>
+      <div class="stat-card"><span class="num">2</span><span class="label">MongoDB DBs</span></div>
+      <div class="stat-card"><span class="num">65+</span><span class="label">API Endpoints</span></div>
+      <div class="stat-card"><span class="num">1</span><span class="label">API Gateway</span></div>
+      <div class="stat-card"><span class="num">JWT</span><span class="label">Authentication</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="container">
+    <h2>2. System Architecture</h2>
+    <svg class="arch-svg" viewBox="0 0 1100 560" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#38bdf8"/></marker>
+        <marker id="ad" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#94a3b8"/></marker>
+      </defs>
+      <rect x="440" y="10" width="120" height="44" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <text x="500" y="38" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="600" font-family="sans-serif">Client</text>
+      <line x1="500" y1="54" x2="500" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#ah)"/>
+      <rect x="380" y="82" width="240" height="48" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <text x="500" y="102" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700" font-family="sans-serif">API Gateway :3000</text>
+      <text x="500" y="118" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="sans-serif">Routing | Auth | RBAC | Validation</text>
+      <line x1="410" y1="130" x2="105" y2="175" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="450" y1="130" x2="355" y2="175" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="500" y1="130" x2="505" y2="175" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="550" y1="130" x2="645" y2="175" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="590" y1="130" x2="895" y2="175" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="470" y1="130" x2="195" y2="265" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="530" y1="130" x2="455" y2="265" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <rect x="15" y="175" width="180" height="50" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="105" y="196" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600" font-family="sans-serif">User Service :3001</text>
+      <text x="105" y="214" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">MongoDB</text>
+      <rect x="225" y="175" width="180" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="315" y="196" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600" font-family="sans-serif">Product Service :3002</text>
+      <text x="315" y="214" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">PostgreSQL</text>
+      <rect x="415" y="175" width="180" height="50" rx="8" fill="#1e293b" stroke="#f97316" stroke-width="1.5"/>
+      <text x="505" y="196" text-anchor="middle" fill="#f97316" font-size="11" font-weight="600" font-family="sans-serif">Cart Service :3003</text>
+      <text x="505" y="214" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">PostgreSQL</text>
+      <rect x="605" y="175" width="180" height="50" rx="8" fill="#1e293b" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="695" y="196" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="600" font-family="sans-serif">Order Service :3004</text>
+      <text x="695" y="214" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">PostgreSQL</text>
+      <rect x="795" y="175" width="190" height="50" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+      <text x="890" y="196" text-anchor="middle" fill="#a855f7" font-size="11" font-weight="600" font-family="sans-serif">Notification :3007</text>
+      <text x="890" y="214" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">MongoDB</text>
+      <rect x="105" y="265" width="180" height="50" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="1.5"/>
+      <text x="195" y="286" text-anchor="middle" fill="#eab308" font-size="11" font-weight="600" font-family="sans-serif">Payment Service :3005</text>
+      <text x="195" y="304" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">PostgreSQL</text>
+      <rect x="365" y="265" width="180" height="50" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5"/>
+      <text x="455" y="286" text-anchor="middle" fill="#06b6d4" font-size="11" font-weight="600" font-family="sans-serif">Inventory Service :3006</text>
+      <text x="455" y="304" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">PostgreSQL</text>
+      <line x1="695" y1="225" x2="505" y2="225" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6,4" marker-end="url(#ad)"/>
+      <text x="595" y="220" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">checkout</text>
+      <line x1="660" y1="225" x2="540" y2="265" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6,4" marker-end="url(#ad)"/>
+      <text x="615" y="250" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">reserve</text>
+      <line x1="640" y1="225" x2="290" y2="265" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6,4" marker-end="url(#ad)"/>
+      <text x="470" y="248" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">payment</text>
+      <line x1="760" y1="200" x2="890" y2="200" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6,4" marker-end="url(#ad)"/>
+      <text x="825" y="195" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">notify</text>
+      <text x="550" y="360" text-anchor="middle" fill="#64748b" font-size="12" font-weight="600" font-family="sans-serif">- Databases -</text>
+      <rect x="60" y="380" width="190" height="50" rx="10" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="155" y="401" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600" font-family="sans-serif">MongoDB</text>
+      <text x="155" y="418" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">ecommerce_users</text>
+      <rect x="290" y="380" width="210" height="50" rx="10" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="395" y="401" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600" font-family="sans-serif">MongoDB</text>
+      <text x="395" y="418" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="sans-serif">ecommerce_notifications</text>
+      <rect x="560" y="380" width="140" height="50" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="630" y="401" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="600" font-family="sans-serif">PostgreSQL</text>
+      <text x="630" y="418" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">ecommerce_products</text>
+      <rect x="720" y="380" width="140" height="50" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="790" y="401" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="600" font-family="sans-serif">PostgreSQL</text>
+      <text x="790" y="418" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">ecommerce_cart</text>
+      <rect x="880" y="380" width="140" height="50" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="950" y="401" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="600" font-family="sans-serif">PostgreSQL</text>
+      <text x="950" y="418" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">ecommerce_orders</text>
+      <rect x="600" y="445" width="140" height="50" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="670" y="466" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="600" font-family="sans-serif">PostgreSQL</text>
+      <text x="670" y="483" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">ecommerce_payments</text>
+      <rect x="770" y="445" width="150" height="50" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="845" y="466" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="600" font-family="sans-serif">PostgreSQL</text>
+      <text x="845" y="483" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">ecommerce_inventory</text>
+      <line x1="105" y1="225" x2="155" y2="380" stroke="#22c55e" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="315" y1="225" x2="630" y2="380" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="505" y1="225" x2="790" y2="380" stroke="#f97316" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="695" y1="225" x2="950" y2="380" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="890" y1="225" x2="395" y2="380" stroke="#a855f7" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="195" y1="315" x2="670" y2="445" stroke="#eab308" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="455" y1="315" x2="845" y2="445" stroke="#06b6d4" stroke-width="1" stroke-dasharray="4,3"/>
+    </svg>
+  </div>
+</section>
+
+<section id="services">
+  <div class="container">
+    <h2>3. Service Details</h2>
+    <div class="service-grid">
+      <div class="service-card"><div class="svc-header"><span class="svc-name">API Gateway</span><span class="svc-port">:3000</span></div><ul><li>Request routing to microservices</li><li>JWT authentication and token verification</li><li>Role-based access control (RBAC)</li><li>Request validation with Joi</li><li>Unique request ID generation</li><li>No business logic</li><li>No database connection</li></ul></div>
+      <div class="service-card"><div class="svc-header"><span class="svc-name">User Service</span><span class="svc-port">:3001</span></div><ul><li>Register / Login / Logout</li><li>JWT token management</li><li>bcrypt password hashing</li><li>User profiles and addresses</li><li>Role management (User / Admin)</li><li>Refresh token rotation</li><li>Database: MongoDB</li></ul></div>
+      <div class="service-card"><div class="svc-header"><span class="svc-name">Product Service</span><span class="svc-port">:3002</span></div><ul><li>Full CRUD for products</li><li>Category management (nested)</li><li>Full-text search</li><li>Filters: price, brand, category</li><li>Pagination support</li><li>Admin CRUD operations</li><li>Database: PostgreSQL</li></ul></div>
+      <div class="service-card"><div class="svc-header"><span class="svc-name">Cart Service</span><span class="svc-port">:3003</span></div><ul><li>Get / Add / Update / Remove items</li><li>Clear entire cart</li><li>Quantity merging on duplicate add</li><li>Cart totals calculation</li><li>Per-user cart isolation</li><li>Database: PostgreSQL</li></ul></div>
+      <div class="service-card"><div class="svc-header"><span class="svc-name">Order Service</span><span class="svc-port">:3004</span></div><ul><li>Full checkout orchestration</li><li>Status tracking lifecycle</li><li>Order cancellation</li><li>Order number generation</li><li>Admin order management</li><li>Database: PostgreSQL</li></ul></div>
+      <div class="service-card"><div class="svc-header"><span class="svc-name">Payment Service</span><span class="svc-port">:3005</span></div><ul><li>Simulated payment processing</li><li>Success / failure outcomes</li><li>Refund processing</li><li>Idempotency key support</li><li>Payment status tracking</li><li>Database: PostgreSQL</li></ul></div>
+      <div class="service-card"><div class="svc-header"><span class="svc-name">Inventory Service</span><span class="svc-port">:3006</span></div><ul><li>Stock level management</li><li>Reserve / Release / Fulfill</li><li>Increase / Decrease / Adjust</li><li>Availability checking</li><li>Admin inventory CRUD</li><li>Database: PostgreSQL</li></ul></div>
+      <div class="service-card"><div class="svc-header"><span class="svc-name">Notification Service</span><span class="svc-port">:3007</span></div><ul><li>7 notification types</li><li>Notification history</li><li>Read / unread status</li><li>Unread count tracking</li><li>Mark all as read</li><li>Database: MongoDB</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="database">
+  <div class="container">
+    <h2>4. Database Design</h2>
+    <div style="overflow-x:auto">
+    <table class="db-table">
+      <thead><tr><th>Service</th><th>Database</th><th>Engine</th><th>Key Tables / Collections</th></tr></thead>
+      <tbody>
+        <tr><td>User Service</td><td>ecommerce_users</td><td>MongoDB</td><td>users, refresh_tokens</td></tr>
+        <tr><td>Product Service</td><td>ecommerce_products</td><td>PostgreSQL</td><td>products, categories</td></tr>
+        <tr><td>Cart Service</td><td>ecommerce_cart</td><td>PostgreSQL</td><td>carts, cart_items</td></tr>
+        <tr><td>Order Service</td><td>ecommerce_orders</td><td>PostgreSQL</td><td>orders, order_items</td></tr>
+        <tr><td>Payment Service</td><td>ecommerce_payments</td><td>PostgreSQL</td><td>payments</td></tr>
+        <tr><td>Inventory Service</td><td>ecommerce_inventory</td><td>PostgreSQL</td><td>inventory, stock_reservations</td></tr>
+        <tr><td>Notification Service</td><td>ecommerce_notifications</td><td>MongoDB</td><td>notifications</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="tech-stack">
+  <div class="container">
+    <h2>5. Technology Stack</h2>
+    <div class="tech-grid">
+      <div class="tech-item">Node.js 18+</div>
+      <div class="tech-item">Express 5</div>
+      <div class="tech-item">PostgreSQL</div>
+      <div class="tech-item">MongoDB</div>
+      <div class="tech-item">Sequelize</div>
+      <div class="tech-item">Mongoose</div>
+      <div class="tech-item">JWT</div>
+      <div class="tech-item">Helmet</div>
+      <div class="tech-item">Joi</div>
+      <div class="tech-item">Axios</div>
+      <div class="tech-item">bcrypt</div>
+      <div class="tech-item">Morgan</div>
+    </div>
+  </div>
+</section>
+
+<section id="structure">
+  <div class="container">
+    <h2>6. Project Structure</h2>
+    <div class="tree">ecommerce-microservices/
+&#9500;&#9472;&#9472; api-gateway/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; gateway.config.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; middleware/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; auth.middleware.js
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; rbac.middleware.js
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; validation.middleware.js
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; rateLimiter.middleware.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; requestId.middleware.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; gateway.routes.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; proxy/
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; serviceProxy.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; user-service/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/database.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; models/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; User.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; RefreshToken.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; controllers/auth.controller.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/auth.routes.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; middleware/auth.middleware.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; product-service/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/database.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; models/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; Product.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; Category.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; controllers/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; product.controller.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; category.controller.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; product.routes.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; category.routes.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; cart-service/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/database.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; models/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; Cart.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; CartItem.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; controllers/cart.controller.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/cart.routes.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; order-service/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/database.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; models/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; Order.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; OrderItem.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; controllers/order.controller.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/order.routes.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; services/checkout.service.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; payment-service/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/database.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; models/Payment.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; controllers/payment.controller.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/payment.routes.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; inventory-service/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/database.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; models/
+&#9474;   &#9474;   &#9474;   &#9500;&#9472;&#9472; Inventory.js
+&#9474;   &#9474;   &#9474;   &#9492;&#9472;&#9472; StockReservation.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; controllers/inventory.controller.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/inventory.routes.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; notification-service/
+&#9474;   &#9500;&#9472;&#9472; src/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; config/database.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; models/Notification.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; controllers/notification.controller.js
+&#9474;   &#9474;   &#9500;&#9472;&#9472; routes/notification.routes.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; app.js
+&#9474;   &#9500;&#9472;&#9472; .env
+&#9474;   &#9492;&#9472;&#9472; package.json
+&#9500;&#9472;&#9472; shared/
+&#9474;   &#9500;&#9472;&#9472; middleware/
+&#9474;   &#9474;   &#9500;&#9472;&#9472; errorHandler.js
+&#9474;   &#9474;   &#9492;&#9472;&#9472; logger.js
+&#9474;   &#9492;&#9472;&#9472; utils/response.js
+&#9492;&#9472;&#9472; docker-compose.yml</div>
+  </div>
+</section>
+
+<section id="env">
+  <div class="container">
+    <h2>7. Environment Variables</h2>
+    <div style="overflow-x:auto">
+    <table class="env-table">
+      <thead><tr><th>Variable</th><th>Default</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>NODE_ENV</td><td>development</td><td>Runtime environment</td></tr>
+        <tr><td>PORT</td><td>3000-3007</td><td>Service-specific port number</td></tr>
+        <tr><td>MONGODB_URI</td><td>mongodb://localhost:27017/ecommerce_users</td><td>MongoDB connection string</td></tr>
+        <tr><td>POSTGRES_HOST</td><td>localhost</td><td>PostgreSQL host</td></tr>
+        <tr><td>POSTGRES_PORT</td><td>5432</td><td>PostgreSQL port</td></tr>
+        <tr><td>POSTGRES_DB</td><td>ecommerce_*</td><td>PostgreSQL database name per service</td></tr>
+        <tr><td>POSTGRES_USER</td><td>postgres</td><td>PostgreSQL username</td></tr>
+        <tr><td>POSTGRES_PASSWORD</td><td>password</td><td>PostgreSQL password</td></tr>
+        <tr><td>JWT_SECRET</td><td>your-secret-key</td><td>Secret for signing JWT access tokens</td></tr>
+        <tr><td>JWT_REFRESH_SECRET</td><td>your-refresh-secret</td><td>Secret for signing JWT refresh tokens</td></tr>
+        <tr><td>JWT_EXPIRES_IN</td><td>15m</td><td>Access token expiration time</td></tr>
+        <tr><td>JWT_REFRESH_EXPIRES_IN</td><td>7d</td><td>Refresh token expiration time</td></tr>
+        <tr><td>BCRYPT_ROUNDS</td><td>12</td><td>bcrypt hash rounds</td></tr>
+        <tr><td>GATEWAY_URL</td><td>http://localhost:3000</td><td>API Gateway base URL</td></tr>
+        <tr><td>USER_SERVICE_URL</td><td>http://localhost:3001</td><td>User service internal URL</td></tr>
+        <tr><td>PRODUCT_SERVICE_URL</td><td>http://localhost:3002</td><td>Product service internal URL</td></tr>
+        <tr><td>CART_SERVICE_URL</td><td>http://localhost:3003</td><td>Cart service internal URL</td></tr>
+        <tr><td>ORDER_SERVICE_URL</td><td>http://localhost:3004</td><td>Order service internal URL</td></tr>
+        <tr><td>PAYMENT_SERVICE_URL</td><td>http://localhost:3005</td><td>Payment service internal URL</td></tr>
+        <tr><td>INVENTORY_SERVICE_URL</td><td>http://localhost:3006</td><td>Inventory service internal URL</td></tr>
+        <tr><td>NOTIFICATION_SERVICE_URL</td><td>http://localhost:3007</td><td>Notification service internal URL</td></tr>
+        <tr><td>CORS_ORIGIN</td><td>http://localhost:3000</td><td>Allowed CORS origin</td></tr>
+        <tr><td>LOG_LEVEL</td><td>info</td><td>Morgan / Winston log level</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="api-endpoints">
+  <div class="container">
+    <h2>8-17. API Endpoints</h2>
+
+    <div class="collapsible" id="sec-auth">
+      <div class="collapsible-header" onclick="toggleSection('sec-auth')">
+        <h3>8. Authentication APIs <span class="count">(8 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body open">
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/auth/register</span><span class="api-desc">Register new user account</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/auth/login</span><span class="api-desc">Login with email/password, returns tokens</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/auth/refresh-token</span><span class="api-desc">Exchange refresh token for new access token</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/auth/logout</span><span class="api-desc">Invalidate refresh token</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/auth/me</span><span class="api-desc">Get current user profile</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/auth/me</span><span class="api-desc">Update profile</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/auth/me/change-password</span><span class="api-desc">Change password</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/health</span><span class="api-desc">Gateway health check</span><span class="auth-badge public">Public</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-address">
+      <div class="collapsible-header" onclick="toggleSection('sec-address')">
+        <h3>9. Address APIs <span class="count">(5 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/auth/me/addresses</span><span class="api-desc">Add new address</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/auth/me/addresses</span><span class="api-desc">Get all addresses</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/auth/me/addresses/<span class="param">:addressId</span></span><span class="api-desc">Update address</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method delete">DELETE</span><span class="api-path">/api/v1/auth/me/addresses/<span class="param">:addressId</span></span><span class="api-desc">Delete address</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/auth/me/addresses/<span class="param">:addressId</span>/default</span><span class="api-desc">Set default address</span><span class="auth-badge user">User</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-product">
+      <div class="collapsible-header" onclick="toggleSection('sec-product')">
+        <h3>10. Product APIs <span class="count">(10 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/products</span><span class="api-desc">List all products with pagination</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/products?<span class="param">search=keyword</span></span><span class="api-desc">Full-text search</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/products?<span class="param">categoryId=uuid&amp;minPrice=n&amp;maxPrice=n&amp;brand=name&amp;isFeatured=true</span></span><span class="api-desc">Filter products</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/products/<span class="param">:id</span></span><span class="api-desc">Get product by UUID</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/products/slug/<span class="param">:slug</span></span><span class="api-desc">Get product by slug</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/products</span><span class="api-desc">Create new product</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/products/<span class="param">:id</span></span><span class="api-desc">Update product</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method delete">DELETE</span><span class="api-path">/api/v1/products/<span class="param">:id</span></span><span class="api-desc">Delete product</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/products/<span class="param">:id</span>/toggle-status</span><span class="api-desc">Toggle active/inactive</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/products/by-ids</span><span class="api-desc">Get products by IDs</span><span class="auth-badge internal">Internal</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-category">
+      <div class="collapsible-header" onclick="toggleSection('sec-category')">
+        <h3>11. Category APIs <span class="count">(5 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/categories</span><span class="api-desc">List top-level categories with children</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/categories/<span class="param">:id</span></span><span class="api-desc">Get category by ID</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/categories</span><span class="api-desc">Create category</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/categories/<span class="param">:id</span></span><span class="api-desc">Update category</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method delete">DELETE</span><span class="api-path">/api/v1/categories/<span class="param">:id</span></span><span class="api-desc">Delete category</span><span class="auth-badge admin">Admin</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-cart">
+      <div class="collapsible-header" onclick="toggleSection('sec-cart')">
+        <h3>12. Cart APIs <span class="count">(5 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/cart</span><span class="api-desc">Get user's cart</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/cart/items</span><span class="api-desc">Add item to cart</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/cart/items/<span class="param">:productId</span></span><span class="api-desc">Update item quantity</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method delete">DELETE</span><span class="api-path">/api/v1/cart/items/<span class="param">:productId</span></span><span class="api-desc">Remove item from cart</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method delete">DELETE</span><span class="api-path">/api/v1/cart</span><span class="api-desc">Clear cart</span><span class="auth-badge user">User</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-order">
+      <div class="collapsible-header" onclick="toggleSection('sec-order')">
+        <h3>13. Order &amp; Checkout APIs <span class="count">(7 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/orders</span><span class="api-desc">Full checkout flow</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/orders/my</span><span class="api-desc">Get user's order history</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/orders/<span class="param">:id</span></span><span class="api-desc">Get order by ID</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/orders/number/<span class="param">:orderNumber</span></span><span class="api-desc">Get order by number</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/orders/<span class="param">:id</span>/cancel</span><span class="api-desc">Cancel order</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/admin/orders</span><span class="api-desc">List all orders with filters</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/admin/orders/<span class="param">:id</span>/status</span><span class="api-desc">Update order status</span><span class="auth-badge admin">Admin</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-payment">
+      <div class="collapsible-header" onclick="toggleSection('sec-payment')">
+        <h3>14. Payment APIs <span class="count">(6 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/payments</span><span class="api-desc">Create payment record</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/payments/<span class="param">:id</span></span><span class="api-desc">Get payment details</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/payments/<span class="param">:id</span>/status</span><span class="api-desc">Get payment status</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/payments/<span class="param">:id</span>/simulate</span><span class="api-desc">Simulate success/failure</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/payments/<span class="param">:id</span>/refund</span><span class="api-desc">Process refund</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/payments/order/<span class="param">:orderId</span></span><span class="api-desc">Get payment by order</span><span class="auth-badge user">User</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-inventory">
+      <div class="collapsible-header" onclick="toggleSection('sec-inventory')">
+        <h3>15. Inventory APIs <span class="count">(11 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/inventory/<span class="param">:productId</span></span><span class="api-desc">Get product stock</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/inventory/<span class="param">:productId</span>/availability?<span class="param">quantity=n</span></span><span class="api-desc">Check availability</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/inventory/reserve</span><span class="api-desc">Reserve stock for order</span><span class="auth-badge internal">Internal</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/inventory/release</span><span class="api-desc">Release reserved stock</span><span class="auth-badge internal">Internal</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/inventory/fulfill</span><span class="api-desc">Fulfill reserved stock</span><span class="auth-badge internal">Internal</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/inventory/admin/inventory</span><span class="api-desc">List all inventory</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/inventory/admin/inventory</span><span class="api-desc">Create inventory record</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/inventory/admin/inventory/<span class="param">:productId</span>/stock</span><span class="api-desc">Set stock quantity</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/inventory/admin/inventory/<span class="param">:productId</span>/increase</span><span class="api-desc">Increase stock</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/inventory/admin/inventory/<span class="param">:productId</span>/decrease</span><span class="api-desc">Decrease stock</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/inventory/admin/inventory/<span class="param">:productId</span>/adjust</span><span class="api-desc">Adjust stock</span><span class="auth-badge admin">Admin</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-notification">
+      <div class="collapsible-header" onclick="toggleSection('sec-notification')">
+        <h3>16. Notification APIs <span class="count">(8 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method post">POST</span><span class="api-path">/api/v1/notifications</span><span class="api-desc">Create notification</span><span class="auth-badge internal">Internal</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/notifications/my</span><span class="api-desc">Get my notifications</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/notifications/my/unread-count</span><span class="api-desc">Get unread count</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/notifications/my/read-all</span><span class="api-desc">Mark all as read</span><span class="auth-badge user">User</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/notifications/user/<span class="param">:userId</span></span><span class="api-desc">Get notifications by user ID</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/notifications/<span class="param">:id</span></span><span class="api-desc">Get notification by ID</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/notifications/<span class="param">:id</span>/read</span><span class="api-desc">Mark as read</span><span class="auth-badge public">Public</span></div>
+        <div class="api-row"><span class="method delete">DELETE</span><span class="api-path">/api/v1/notifications/<span class="param">:id</span></span><span class="api-desc">Delete notification</span><span class="auth-badge public">Public</span></div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="sec-admin">
+      <div class="collapsible-header" onclick="toggleSection('sec-admin')">
+        <h3>17. Admin APIs <span class="count">(3 endpoints)</span></h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/auth/admin/users</span><span class="api-desc">List all users</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method get">GET</span><span class="api-path">/api/v1/auth/admin/users/<span class="param">:id</span></span><span class="api-desc">Get user by ID</span><span class="auth-badge admin">Admin</span></div>
+        <div class="api-row"><span class="method put">PUT</span><span class="api-path">/api/v1/auth/admin/users/<span class="param">:id</span>/toggle-status</span><span class="api-desc">Toggle user active/inactive</span><span class="auth-badge admin">Admin</span></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="flow">
+  <div class="container">
+    <h2>18. E-Commerce Flow</h2>
+    <div class="flow-container">
+      <div class="flow-step">User Registers</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Login</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Browse Products</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Search/Filter</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">View Details</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Add to Cart</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Update Quantity</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Manage Addresses</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Checkout</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Validate Cart</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Reserve Inventory</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Process Payment</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Create Order</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">Send Notification</div><span class="flow-arrow">&rarr;</span>
+      <div class="flow-step">View Order History</div>
+    </div>
+  </div>
+</section>
+
+<section id="error-handling">
+  <div class="container">
+    <h2>19. Error Handling</h2>
+    <p class="response-title">Success Response</p>
+    <div class="response-block"><span class="key">{
+  "</span><span class="key">success</span><span class="key">": </span><span class="bool">true</span><span class="key">,
+  "</span><span class="key">message</span><span class="key">": "</span><span class="str">Product retrieved successfully</span><span class="key">",
+  "</span><span class="key">data</span><span class="key">": {
+    "</span><span class="key">id</span><span class="key">": "</span><span class="str">550e8400-e29b-41d4-a716-446655440000</span><span class="key">",
+    "</span><span class="key">name</span><span class="key">": "</span><span class="str">Wireless Mouse</span><span class="key">",
+    "</span><span class="key">price</span><span class="key">": </span><span class="num">29.99</span><span class="key">,
+    "</span><span class="key">sku</span><span class="key">": "</span><span class="str">WM-001</span><span class="key">"
+  }
+}</span></div>
+
+    <p class="response-title">Paginated Response</p>
+    <div class="response-block"><span class="key">{
+  "</span><span class="key">success</span><span class="key">": </span><span class="bool">true</span><span class="key">,
+  "</span><span class="key">data</span><span class="key">": [...],
+  "</span><span class="key">pagination</span><span class="key">": {
+    "</span><span class="key">page</span><span class="key">": </span><span class="num">1</span><span class="key">,
+    "</span><span class="key">limit</span><span class="key">": </span><span class="num">20</span><span class="key">,
+    "</span><span class="key">totalItems</span><span class="key">": </span><span class="num">156</span><span class="key">,
+    "</span><span class="key">totalPages</span><span class="key">": </span><span class="num">8</span><span class="key">,
+    "</span><span class="key">hasNextPage</span><span class="key">": </span><span class="bool">true</span><span class="key">,
+    "</span><span class="key">hasPrevPage</span><span class="key">": </span><span class="bool">false</span><span class="key">"
+  }
+}</span></div>
+
+    <p class="response-title">Error Response</p>
+    <div class="response-block"><span class="key">{
+  "</span><span class="key">success</span><span class="key">": </span><span class="bool">false</span><span class="key">,
+  "</span><span class="key">message</span><span class="key">": "</span><span class="str">Validation failed</span><span class="key">",
+  "</span><span class="key">errors</span><span class="key">": [
+    {
+      "</span><span class="key">field</span><span class="key">": "</span><span class="str">email</span><span class="key">",
+      "</span><span class="key">message</span><span class="key">": "</span><span class="str">Invalid email format</span><span class="key">"
+    }
+  ]
+}</span></div>
+  </div>
+</section>
+
+<section id="security">
+  <div class="container">
+    <h2>20. Security</h2>
+    <div class="security-grid">
+      <div class="security-item"><span class="security-icon">&#128274;</span><span>JWT Authentication with access and refresh tokens</span></div>
+      <div class="security-item"><span class="security-icon">&#128274;</span><span>bcrypt password hashing with configurable rounds</span></div>
+      <div class="security-item"><span class="security-icon">&#128101;</span><span>Role-based access control (User / Admin)</span></div>
+      <div class="security-item"><span class="security-icon">&#128737;</span><span>Helmet HTTP security headers</span></div>
+      <div class="security-item"><span class="security-icon">&#127760;</span><span>CORS configuration with origin whitelist</span></div>
+      <div class="security-item"><span class="security-icon">&#9989;</span><span>Request validation with Joi schemas</span></div>
+      <div class="security-item"><span class="security-icon">&#128196;</span><span>Centralized error handling middleware</span></div>
+      <div class="security-item"><span class="security-icon">&#128064;</span><span>No plain-text password storage</span></div>
+      <div class="security-item"><span class="security-icon">&#128273;</span><span>Environment variables for all secrets</span></div>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleSection(id){
+  var el=document.getElementById(id);
+  var body=el.querySelector('.collapsible-body');
+  var arrow=el.querySelector('.arrow');
+  if(body.classList.contains('open')){
+    body.classList.remove('open');
+    arrow.innerHTML='&#9660;';
+  }else{
+    body.classList.add('open');
+    arrow.innerHTML='&#9650;';
+  }
+}
+</script>
+
+</body>
+</html>

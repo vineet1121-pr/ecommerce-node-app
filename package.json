@@ -1,0 +1,26 @@
+{
+  "name": "ecommerce-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start:gateway": "cd api-gateway && npm start",
+    "start:user": "cd user-service && npm start",
+    "start:product": "cd product-service && npm start",
+    "start:cart": "cd cart-service && npm start",
+    "start:order": "cd order-service && npm start",
+    "start:payment": "cd payment-service && npm start",
+    "start:inventory": "cd inventory-service && npm start",
+    "start:notification": "cd notification-service && npm start",
+    "start:all": "concurrently \"npm run start:user\" \"npm run start:product\" \"npm run start:cart\" \"npm run start:order\" \"npm run start:payment\" \"npm run start:inventory\" \"npm run start:notification\" \"npm run start:gateway\"",
+    "seed:user": "cd user-service && npm run seed",
+    "seed:product": "cd product-service && npm run seed",
+    "seed:inventory": "cd inventory-service && npm run seed",
+    "seed:all": "npm run seed:user && npm run seed:product && npm run seed:inventory",
+    "test": "node tests/integration.test.js",
+    "install:all": "cd api-gateway && npm install && cd ../user-service && npm install && cd ../product-service && npm install && cd ../cart-service && npm install && cd ../order-service && npm install && cd ../payment-service && npm install && cd ../inventory-service && npm install && cd ../notification-service && npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
